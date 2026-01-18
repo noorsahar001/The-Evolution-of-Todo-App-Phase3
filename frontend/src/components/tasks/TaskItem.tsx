@@ -26,28 +26,36 @@ export function TaskItem({
 }: TaskItemProps) {
   return (
     <div
-      className={`rounded-lg border bg-white p-4 shadow-sm transition-opacity ${
-        task.is_completed ? "bg-gray-50 opacity-75" : ""
-      } ${isLoading ? "pointer-events-none opacity-50" : ""}`}
+      className={`card-hover animate-fade-in group rounded-xl border p-5 shadow-lg shadow-black/10 backdrop-blur-sm ${
+        task.is_completed
+          ? "border-slate-700/50 bg-slate-800/40"
+          : "border-slate-700/50 bg-slate-800/60 hover:border-violet-500/50 hover:bg-slate-800/80 hover:shadow-violet-500/10"
+      } ${isLoading ? "pointer-events-none animate-subtle-pulse" : ""}`}
     >
-      <div className="flex items-start gap-3">
-        {/* Checkbox for toggle */}
+      <div className="flex items-start gap-4">
+        {/* Custom Checkbox for toggle */}
         <button
           onClick={() => onToggle(task.id)}
           disabled={isLoading}
-          className="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded border border-gray-300 hover:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+          className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:ring-offset-2 focus:ring-offset-slate-900 ${
+            task.is_completed
+              ? "border-violet-500 bg-gradient-to-br from-violet-500 to-fuchsia-500 shadow-md shadow-violet-500/30"
+              : "border-slate-500 hover:border-violet-400 hover:bg-violet-500/10"
+          }`}
           aria-label={task.is_completed ? "Mark as incomplete" : "Mark as complete"}
         >
           {task.is_completed && (
             <svg
-              className="h-3 w-3 text-blue-600"
-              fill="currentColor"
-              viewBox="0 0 20 20"
+              className="h-3.5 w-3.5 animate-checkmark text-white"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={3}
+              viewBox="0 0 24 24"
             >
               <path
-                fillRule="evenodd"
-                d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                clipRule="evenodd"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M5 13l4 4L19 7"
               />
             </svg>
           )}
@@ -56,16 +64,18 @@ export function TaskItem({
         {/* Task content */}
         <div className="min-w-0 flex-1">
           <h3
-            className={`font-medium ${
-              task.is_completed ? "text-gray-500 line-through" : "text-gray-900"
+            className={`text-base font-semibold transition-all duration-200 ${
+              task.is_completed
+                ? "text-slate-500 line-through decoration-slate-600"
+                : "text-slate-100"
             }`}
           >
             {task.title}
           </h3>
           {task.description && (
             <p
-              className={`mt-1 text-sm ${
-                task.is_completed ? "text-gray-400" : "text-gray-600"
+              className={`mt-1.5 text-sm leading-relaxed transition-all duration-200 ${
+                task.is_completed ? "text-slate-600" : "text-slate-400"
               }`}
             >
               {task.description}
@@ -74,11 +84,11 @@ export function TaskItem({
         </div>
 
         {/* Action buttons */}
-        <div className="flex shrink-0 gap-2">
+        <div className="flex shrink-0 gap-1 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
           <button
             onClick={() => onEdit(task)}
             disabled={isLoading}
-            className="rounded p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="rounded-lg p-2 text-slate-500 transition-all duration-200 hover:bg-violet-500/20 hover:text-violet-400 focus:outline-none focus:ring-2 focus:ring-violet-500"
             aria-label="Edit task"
           >
             <svg
@@ -98,7 +108,7 @@ export function TaskItem({
           <button
             onClick={() => onDelete(task)}
             disabled={isLoading}
-            className="rounded p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600 focus:outline-none focus:ring-2 focus:ring-red-500"
+            className="rounded-lg p-2 text-slate-500 transition-all duration-200 hover:bg-red-500/20 hover:text-red-400 focus:outline-none focus:ring-2 focus:ring-red-500"
             aria-label="Delete task"
           >
             <svg

@@ -9,13 +9,37 @@ Per Constitution VII: JWT Validation - Every request MUST validate the JWT token
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
+import bcrypt
 from jose import JWTError, jwt
-from passlib.context import CryptContext
 
 from .config import settings
 
-# Password hashing context using bcrypt
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+
+def _truncate_password(password: str) -> bytes:
+    """Safely truncate password to 72 bytes for bcrypt.
+
+    bcrypt has a 72-byte limit. This function truncates at byte boundaries
+    without breaking multi-byte UTF-8 characters.
+
+    Args:
+        password: Plain text password
+
+    Returns:
+        Password as bytes, truncated to 72 bytes max
+    """
+    password_bytes = password.encode("utf-8")
+    if len(password_bytes) <= 72:
+        return password_bytes
+    # Truncate to 72 bytes, then decode/re-encode to avoid breaking UTF-8
+    truncated = password_bytes[:72]
+    # Find the last valid UTF-8 boundary
+    while truncated:
+        try:
+            truncated.decode("utf-8")
+            break
+        except UnicodeDecodeError:
+            truncated = truncated[:-1]
+    return truncated
 
 
 def hash_password(password: str) -> str:
@@ -27,7 +51,10 @@ def hash_password(password: str) -> str:
     Returns:
         Hashed password string
     """
-    return pwd_context.hash(password)
+    password_bytes = _truncate_password(password)
+    salt = bcrypt.gensalt()
+    hashed = bcrypt.hashpw(password_bytes, salt)
+    return hashed.decode("utf-8")
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
@@ -40,7 +67,12 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
     Returns:
         True if password matches, False otherwise
     """
-    return pwd_context.verify(plain_password, hashed_password)
+    password_bytes = _truncate_password(plain_password)
+    hashed_bytes = hashed_password.encode("utf-8")
+    try:
+        return bcrypt.checkpw(password_bytes, hashed_bytes)
+    except Exception:
+        return False
 
 
 def create_access_token(user_id: int) -> str:

@@ -59,9 +59,16 @@ export function RegisterForm() {
 
   if (success) {
     return (
-      <div className="text-center">
-        <div className="mb-4 text-green-600">
-          Registration successful! Redirecting to login...
+      <div className="text-center animate-fade-in">
+        <div className="flex items-center justify-center gap-3 rounded-lg bg-emerald-500/10 p-4 border border-emerald-500/30">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-500/20">
+            <svg className="h-5 w-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+            </svg>
+          </div>
+          <p className="text-sm font-medium text-emerald-400">
+            Registration successful! Redirecting to login...
+          </p>
         </div>
       </div>
     );
@@ -70,15 +77,15 @@ export function RegisterForm() {
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       {error && (
-        <div className="rounded-md bg-red-50 p-4">
-          <p className="text-sm text-red-700">{error}</p>
+        <div className="rounded-lg bg-red-500/10 p-4 border border-red-500/30">
+          <p className="text-sm font-medium text-red-400">{error}</p>
         </div>
       )}
 
       <div>
         <label
           htmlFor="email"
-          className="block text-sm font-medium text-gray-700"
+          className="block text-sm font-semibold text-slate-300"
         >
           Email address
         </label>
@@ -90,7 +97,8 @@ export function RegisterForm() {
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+          className="mt-2 block w-full rounded-lg border border-slate-600 bg-slate-700/50 px-4 py-3 text-slate-100 placeholder-slate-500 shadow-sm transition-all duration-200 focus:border-violet-500 focus:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-violet-500/20"
+          placeholder="you@example.com"
           disabled={isLoading}
         />
       </div>
@@ -98,7 +106,7 @@ export function RegisterForm() {
       <div>
         <label
           htmlFor="password"
-          className="block text-sm font-medium text-gray-700"
+          className="block text-sm font-semibold text-slate-300"
         >
           Password
         </label>
@@ -111,10 +119,11 @@ export function RegisterForm() {
           minLength={8}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+          className="mt-2 block w-full rounded-lg border border-slate-600 bg-slate-700/50 px-4 py-3 text-slate-100 placeholder-slate-500 shadow-sm transition-all duration-200 focus:border-violet-500 focus:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-violet-500/20"
+          placeholder="Create a secure password"
           disabled={isLoading}
         />
-        <p className="mt-1 text-sm text-gray-500">
+        <p className="mt-2 text-sm text-slate-500">
           Must be at least 8 characters
         </p>
       </div>
@@ -122,14 +131,24 @@ export function RegisterForm() {
       <button
         type="submit"
         disabled={isLoading}
-        className="w-full rounded-md bg-blue-600 px-4 py-2 text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50"
+        className="btn-scale w-full flex items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-violet-600 to-fuchsia-600 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-violet-500/25 transition-all duration-200 hover:from-violet-500 hover:to-fuchsia-500 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:ring-offset-2 focus:ring-offset-slate-800 disabled:opacity-50 disabled:cursor-not-allowed"
       >
-        {isLoading ? "Creating account..." : "Create account"}
+        {isLoading ? (
+          <>
+            <svg className="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24">
+              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+            </svg>
+            Creating account...
+          </>
+        ) : (
+          "Create account"
+        )}
       </button>
 
-      <p className="text-center text-sm text-gray-600">
+      <p className="text-center text-sm text-slate-400">
         Already have an account?{" "}
-        <Link href="/login" className="text-blue-600 hover:text-blue-500">
+        <Link href="/login" className="font-medium text-violet-400 hover:text-violet-300 transition-colors">
           Sign in
         </Link>
       </p>

@@ -11,6 +11,7 @@ from sqlmodel import Session, select
 from ..models.user import User
 from ..core.security import hash_password, verify_password
 
+BCRYPT_MAX_LENGTH = 72
 
 def register_user(session: Session, email: str, password: str) -> Optional[User]:
     """Register a new user.
@@ -32,11 +33,13 @@ def register_user(session: Session, email: str, password: str) -> Optional[User]
 
     if existing_user:
         return None  # Email already exists
+    
+    safe_password = password[:BCRYPT_MAX_LENGTH]
 
     # Create new user with hashed password
     user = User(
         email=email,
-        hashed_password=hash_password(password),
+        hashed_password=hash_password(safe_password),
     )
 
     session.add(user)
@@ -65,7 +68,9 @@ def authenticate_user(session: Session, email: str, password: str) -> Optional[U
     if not user:
         return None
 
-    if not verify_password(password, user.hashed_password):
+    safe_password = password[:BCRYPT_MAX_LENGTH]
+
+    if not verify_password(safe_password, user.hashed_password):
         return None
 
     return user

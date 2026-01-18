@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlmodel import Session
 
 from ..deps import get_db
-from ..schemas.user import UserCreate, UserLogin, UserResponse
+from ..schemas.user import UserCreate, UserLogin, UserResponse, LoginResponse
 from ..schemas.error import ErrorCode
 from ...services.auth import register_user, authenticate_user
 from ...core.security import create_access_token
@@ -39,6 +39,7 @@ def register(
     Per FR-003: Prevent duplicate email registrations.
     Per US1: User registration flow.
     """
+    # Note: Passwords >72 bytes are safely truncated in security.py (bcrypt limit)
     user = register_user(
         session=session,
         email=user_data.email,
@@ -58,7 +59,7 @@ def register(
 
 @router.post(
     "/login",
-    response_model=UserResponse,
+    response_model=LoginResponse,
     responses={
         401: {"description": "Invalid credentials"},
     },
@@ -67,13 +68,15 @@ def login(
     response: Response,
     user_data: UserLogin,
     session: Session = Depends(get_db),
-) -> UserResponse:
-    """Authenticate user and set JWT cookie.
+) -> LoginResponse:
+    """Authenticate user and set JWT cookie + return token in body.
 
     Per FR-004: Allow login with email and password.
     Per FR-005: Issue JWT token upon successful login.
-    Per FR-006: Store JWT in httpOnly cookie.
+    Per FR-006: Store JWT in httpOnly cookie (backup).
     Per US2: User login flow.
+
+    Returns token in response body for cross-origin Authorization header use.
     """
     user = authenticate_user(
         session=session,
@@ -92,18 +95,23 @@ def login(
     # Create JWT token
     token = create_access_token(user.id)
 
-    # Set httpOnly cookie
-    # Per FR-006: httpOnly prevents JavaScript access
+    # Set httpOnly cookie (backup for same-origin or when cookies work)
+    # Cross-origin (Vercel→HuggingFace) requires secure=True, samesite="none"
     response.set_cookie(
         key="access_token",
         value=token,
         httponly=True,
-        secure=False,  # Set to True in production with HTTPS
-        samesite="lax",
+        secure=settings.is_production,  # True for HTTPS in production
+        samesite="none" if settings.is_production else "lax",  # "none" for cross-origin
         max_age=settings.jwt_expiration_hours * 3600,
     )
 
-    return UserResponse.model_validate(user)
+    # Return token in body for frontend to use with Authorization header
+    return LoginResponse(
+        user=UserResponse.model_validate(user),
+        access_token=token,
+        token_type="bearer",
+    )
 
 
 @router.post(
@@ -121,8 +129,9 @@ def logout(response: Response) -> dict:
     response.delete_cookie(
         key="access_token",
         httponly=True,
-        secure=False,  # Set to True in production with HTTPS
-        samesite="lax",
+        secure=settings.is_production,
+        samesite="none" if settings.is_production else "lax",
     )
 
     return {"message": "Logged out successfully"}
+

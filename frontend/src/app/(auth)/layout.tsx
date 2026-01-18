@@ -11,7 +11,7 @@ export default function AuthLayout({
   return (
     <div className="flex min-h-screen items-center justify-center px-4 py-12">
       <div className="w-full max-w-md">
-        <div className="rounded-lg bg-white px-8 py-10 shadow-lg">
+        <div className="animate-fade-in rounded-2xl border border-slate-700/50 bg-slate-800/60 px-8 py-10 shadow-2xl shadow-black/30 backdrop-blur-sm">
           {children}
         </div>
       </div>

@@ -14,6 +14,7 @@ import {
 import { TaskList } from "@/components/tasks/TaskList";
 import { TaskForm } from "@/components/tasks/TaskForm";
 import { DeleteConfirm } from "@/components/tasks/DeleteConfirm";
+import { TASK_REFRESH_EVENT } from "@/components/chat/ChatbotWidget";
 
 /**
  * Dashboard page for task management.
@@ -65,6 +66,19 @@ export default function DashboardPage() {
   // Load tasks on mount
   useEffect(() => {
     fetchTasks();
+  }, [fetchTasks]);
+
+  // Listen for task refresh events from chatbot
+  useEffect(() => {
+    const handleTaskRefresh = () => {
+      fetchTasks();
+    };
+
+    window.addEventListener(TASK_REFRESH_EVENT, handleTaskRefresh);
+
+    return () => {
+      window.removeEventListener(TASK_REFRESH_EVENT, handleTaskRefresh);
+    };
   }, [fetchTasks]);
 
   // Handle create task
@@ -158,8 +172,14 @@ export default function DashboardPage() {
   // Loading state
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-12">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />
+      <div className="flex flex-col items-center justify-center py-16">
+        <div className="relative">
+          <div className="h-12 w-12 animate-spin rounded-full border-4 border-slate-700 border-t-violet-500" />
+          <div className="absolute inset-0 flex items-center justify-center">
+            <div className="h-6 w-6 rounded-full bg-gradient-to-br from-violet-500 to-fuchsia-500 animate-pulse shadow-lg shadow-violet-500/30" />
+          </div>
+        </div>
+        <p className="mt-4 text-sm font-medium text-slate-400">Loading your tasks...</p>
       </div>
     );
   }
@@ -168,9 +188,9 @@ export default function DashboardPage() {
     <div className="space-y-6">
       {/* Error display */}
       {error && (
-        <div className="rounded-md bg-red-50 p-4">
-          <div className="flex">
-            <div className="shrink-0">
+        <div className="animate-fade-in rounded-xl bg-red-500/10 p-4 border border-red-500/30 shadow-lg shadow-red-500/5">
+          <div className="flex items-center">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-500/20">
               <svg
                 className="h-5 w-5 text-red-400"
                 viewBox="0 0 20 20"
@@ -183,24 +203,22 @@ export default function DashboardPage() {
                 />
               </svg>
             </div>
-            <div className="ml-3">
-              <p className="text-sm text-red-700">{error}</p>
+            <div className="ml-4 flex-1">
+              <p className="text-sm font-medium text-red-400">{error}</p>
             </div>
-            <div className="ml-auto pl-3">
-              <button
-                onClick={() => setError(null)}
-                className="inline-flex rounded-md p-1.5 text-red-500 hover:bg-red-100 focus:outline-none focus:ring-2 focus:ring-red-600 focus:ring-offset-2"
-              >
-                <span className="sr-only">Dismiss</span>
-                <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                  <path
-                    fillRule="evenodd"
-                    d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
-                    clipRule="evenodd"
-                  />
-                </svg>
-              </button>
-            </div>
+            <button
+              onClick={() => setError(null)}
+              className="ml-4 rounded-lg p-2 text-red-400/70 hover:bg-red-500/20 hover:text-red-400 focus:outline-none focus:ring-2 focus:ring-red-500 transition-all duration-200"
+            >
+              <span className="sr-only">Dismiss</span>
+              <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                <path
+                  fillRule="evenodd"
+                  d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+                  clipRule="evenodd"
+                />
+              </svg>
+            </button>
           </div>
         </div>
       )}
@@ -209,22 +227,24 @@ export default function DashboardPage() {
       {!showForm && !editingTask && (
         <button
           onClick={() => setShowForm(true)}
-          className="flex w-full items-center justify-center gap-2 rounded-lg border-2 border-dashed border-gray-300 bg-white p-4 text-gray-600 hover:border-blue-400 hover:text-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+          className="group btn-scale flex w-full items-center justify-center gap-3 rounded-xl border-2 border-dashed border-slate-700 bg-slate-800/30 p-5 text-slate-400 shadow-lg shadow-black/10 transition-all duration-200 hover:border-violet-500/50 hover:bg-slate-800/60 hover:text-violet-400 hover:shadow-violet-500/10 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:ring-offset-2 focus:ring-offset-slate-900"
         >
-          <svg
-            className="h-5 w-5"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M12 4v16m8-8H4"
-            />
-          </svg>
-          Add New Task
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-700/50 transition-all duration-200 group-hover:bg-gradient-to-br group-hover:from-violet-500 group-hover:to-fuchsia-500 group-hover:shadow-lg group-hover:shadow-violet-500/25">
+            <svg
+              className="h-5 w-5 text-slate-400 transition-all duration-200 group-hover:text-white"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M12 4v16m8-8H4"
+              />
+            </svg>
+          </div>
+          <span className="text-base font-semibold">Add New Task</span>
         </button>
       )}
 

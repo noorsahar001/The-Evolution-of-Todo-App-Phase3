@@ -8,6 +8,7 @@
  * User response from API (without password).
  */
 export interface User {
+  access_token(arg0: string, access_token: any): unknown;
   id: number;
   email: string;
   created_at: string;

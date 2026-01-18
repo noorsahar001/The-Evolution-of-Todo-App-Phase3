@@ -18,6 +18,7 @@ import type {
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL!;
 const TOKEN_KEY = "access_token";
+const USER_ID_KEY = "user_id";
 
 /**
  * Get stored auth token from localStorage.
@@ -36,11 +37,12 @@ export function setStoredToken(token: string): void {
 }
 
 /**
- * Clear stored auth token.
+ * Clear stored auth token and user ID.
  */
 export function clearStoredToken(): void {
   if (typeof window === "undefined") return;
   localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(USER_ID_KEY);
 }
 
 /**
@@ -127,7 +129,7 @@ export async function register(data: UserCreate): Promise<User> {
 }
 
 /**
- * Login user and store auth token.
+ * Login user and store auth token + user ID.
  * Per US2, FR-004 to FR-006.
  */
 export async function login(data: UserLogin): Promise<User> {
@@ -138,6 +140,11 @@ export async function login(data: UserLogin): Promise<User> {
 
   // Store token for Authorization header use
   setStoredToken(response.access_token);
+
+  // Store user ID for chat API and other user-specific operations
+  if (typeof window !== "undefined" && response.user?.id) {
+    localStorage.setItem(USER_ID_KEY, response.user.id.toString());
+  }
 
   return response.user;
 }

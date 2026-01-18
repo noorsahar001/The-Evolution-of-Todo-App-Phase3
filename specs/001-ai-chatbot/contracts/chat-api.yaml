@@ -1,0 +1,381 @@
+openapi: 3.1.0
+info:
+  title: Todo AI Chatbot API
+  version: 1.0.0
+  description: |
+    Chat API endpoint for AI-powered todo management via natural language.
+
+    Phase 3 addition to existing Todo Web Application API.
+
+    **Authentication**: All endpoints require JWT Bearer token in Authorization header.
+
+    **Spec References**:
+    - FR-001, FR-002: Chat interface with JWT authentication
+    - FR-003: user_id extraction from JWT (server-side, not from request)
+    - FR-004, FR-005: Message persistence and history reconstruction
+    - FR-006: New conversation creation and continuation
+
+servers:
+  - url: http://localhost:8000
+    description: Local development
+  - url: https://api.todo-app.example.com
+    description: Production (placeholder)
+
+paths:
+  /api/{user_id}/chat:
+    post:
+      summary: Send message to AI chatbot
+      description: |
+        Send a natural language message to the AI chatbot for todo management.
+
+        The chatbot can:
+        - Add tasks ("Add buy groceries")
+        - List tasks ("Show my tasks", "What's pending?")
+        - Complete tasks ("Mark task 3 as done")
+        - Update tasks ("Change task 2 to buy vegetables")
+        - Delete tasks ("Delete task 1")
+
+        **Stateless Design**: Server reconstructs conversation history from database
+        on every request. No in-memory session state.
+
+        **Security**: user_id from path MUST match authenticated user from JWT.
+        Server validates and rejects mismatched requests with 403 Forbidden.
+
+      operationId: chatWithBot
+      tags:
+        - Chat
+      security:
+        - BearerAuth: []
+
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          description: |
+            User ID from URL path. MUST match authenticated user from JWT.
+            Server validates ownership before processing.
+          schema:
+            type: integer
+            example: 1
+
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatRequest'
+            examples:
+              new_conversation:
+                summary: Start new conversation
+                value:
+                  message: "Add buy groceries to my list"
+              continue_conversation:
+                summary: Continue existing conversation
+                value:
+                  conversation_id: 42
+                  message: "Show my tasks"
+              ambiguous_input:
+                summary: Intentionally vague input
+                value:
+                  conversation_id: 42
+                  message: "do it"
+
+      responses:
+        '200':
+          description: Successful chat response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatResponse'
+              examples:
+                task_added:
+                  summary: Task created successfully
+                  value:
+                    conversation_id: 42
+                    message_id: 101
+                    response: "I've added 'buy groceries' to your task list."
+                    timestamp: "2026-01-13T10:30:00Z"
+                    tool_calls:
+                      - tool: "add_task"
+                        input:
+                          user_id: 1
+                          title: "buy groceries"
+                        result:
+                          success: true
+                          task_id: 15
+
+                task_list:
+                  summary: Task listing response
+                  value:
+                    conversation_id: 42
+                    message_id: 102
+                    response: |
+                      Here are your tasks:
+                      1. [Pending] Buy groceries
+                      2. [Pending] Call dentist
+                      3. [Complete] Submit report
+                    timestamp: "2026-01-13T10:31:00Z"
+                    tool_calls:
+                      - tool: "list_tasks"
+                        input:
+                          user_id: 1
+                          filter: "all"
+                        result:
+                          success: true
+                          tasks:
+                            - id: 15
+                              title: "Buy groceries"
+                              is_completed: false
+                            - id: 16
+                              title: "Call dentist"
+                              is_completed: false
+                            - id: 14
+                              title: "Submit report"
+                              is_completed: true
+
+                clarification_needed:
+                  summary: Ambiguous input requiring clarification
+                  value:
+                    conversation_id: 42
+                    message_id: 103
+                    response: "I'm not sure what you'd like me to do. Could you please clarify?"
+                    timestamp: "2026-01-13T10:32:00Z"
+                    needs_clarification: true
+
+                error_handled:
+                  summary: Graceful error handling
+                  value:
+                    conversation_id: 42
+                    message_id: 104
+                    response: "I couldn't find that task. Would you like to see your current tasks?"
+                    timestamp: "2026-01-13T10:33:00Z"
+                    error: false  # User-facing error, conversation continues
+
+        '401':
+          description: Unauthorized - Invalid or missing JWT token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                detail: "Not authenticated"
+                code: "UNAUTHORIZED"
+
+        '403':
+          description: Forbidden - user_id does not match authenticated user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                detail: "Forbidden - Cannot access another user's chat"
+                code: "FORBIDDEN"
+
+        '404':
+          description: Conversation not found or does not belong to user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                detail: "Conversation not found"
+                code: "CONVERSATION_NOT_FOUND"
+
+        '422':
+          description: Validation error - Invalid request body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              example:
+                detail:
+                  - loc: ["body", "message"]
+                    msg: "field required"
+                    type: "value_error.missing"
+
+        '500':
+          description: Internal server error - Unexpected failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                detail: "Internal server error"
+                code: "INTERNAL_ERROR"
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        JWT token obtained from /api/auth/login endpoint.
+        Server extracts user_id from JWT payload for all operations.
+
+  schemas:
+    ChatRequest:
+      type: object
+      required:
+        - message
+      properties:
+        conversation_id:
+          type: integer
+          nullable: true
+          description: |
+            Conversation ID to continue existing conversation.
+            If null/omitted, creates new conversation.
+          example: 42
+
+        message:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          description: |
+            User's natural language message to the chatbot.
+            Can be any todo-related command or query.
+          example: "Add buy groceries to my list"
+
+    ChatResponse:
+      type: object
+      required:
+        - conversation_id
+        - message_id
+        - response
+        - timestamp
+      properties:
+        conversation_id:
+          type: integer
+          description: |
+            Conversation ID (newly created or continued).
+            Client should store and send in subsequent requests.
+          example: 42
+
+        message_id:
+          type: integer
+          description: |
+            ID of the assistant's response message in database.
+            For tracking and debugging purposes.
+          example: 101
+
+        response:
+          type: string
+          description: |
+            AI assistant's natural language response to user.
+            Always user-friendly, never technical jargon.
+          example: "I've added 'buy groceries' to your task list."
+
+        timestamp:
+          type: string
+          format: date-time
+          description: ISO 8601 timestamp when response was generated
+          example: "2026-01-13T10:30:00Z"
+
+        tool_calls:
+          type: array
+          nullable: true
+          description: |
+            Optional: List of MCP tool calls made during processing.
+            For debugging and transparency. Not required for client rendering.
+          items:
+            $ref: '#/components/schemas/ToolCall'
+
+        needs_clarification:
+          type: boolean
+          default: false
+          description: |
+            True if assistant requires more information from user.
+            Client may display this differently (e.g., highlight prompt).
+          example: false
+
+        error:
+          type: boolean
+          default: false
+          description: |
+            True if non-fatal error occurred (e.g., task not found).
+            Conversation continues normally despite error.
+          example: false
+
+    ToolCall:
+      type: object
+      required:
+        - tool
+        - input
+        - result
+      properties:
+        tool:
+          type: string
+          description: Name of MCP tool invoked
+          enum:
+            - add_task
+            - list_tasks
+            - update_task
+            - complete_task
+            - delete_task
+          example: "add_task"
+
+        input:
+          type: object
+          description: |
+            Input parameters sent to tool.
+            Schema varies by tool.
+          example:
+            user_id: 1
+            title: "buy groceries"
+            description: null
+
+        result:
+          type: object
+          description: |
+            Result returned by tool.
+            Schema varies by tool.
+          example:
+            success: true
+            task_id: 15
+
+    ErrorResponse:
+      type: object
+      required:
+        - detail
+      properties:
+        detail:
+          type: string
+          description: Human-readable error message
+          example: "Not authenticated"
+
+        code:
+          type: string
+          description: Machine-readable error code
+          example: "UNAUTHORIZED"
+
+    ValidationErrorResponse:
+      type: object
+      required:
+        - detail
+      properties:
+        detail:
+          type: array
+          description: List of validation errors
+          items:
+            type: object
+            properties:
+              loc:
+                type: array
+                items:
+                  type: string
+                description: Location of error in request
+                example: ["body", "message"]
+
+              msg:
+                type: string
+                description: Error message
+                example: "field required"
+
+              type:
+                type: string
+                description: Error type
+                example: "value_error.missing"
+
+tags:
+  - name: Chat
+    description: AI chatbot endpoints for natural language todo management

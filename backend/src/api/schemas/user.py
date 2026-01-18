@@ -44,3 +44,16 @@ class UserResponse(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+class LoginResponse(BaseModel):
+    """Schema for login response with JWT token.
+
+    Includes token in response body for frontend storage.
+    This allows cross-origin auth via Authorization header
+    when cookies are blocked by browsers.
+    """
+
+    user: UserResponse
+    access_token: str
+    token_type: str = "bearer"
